@@ -53,6 +53,8 @@ function createObjects() {
   winLayer = createGraphics(videoW, videoH);
   //initialize winNow so that it reads that the win never happened
   winNow = 0;
+  //initialize win time so the reset function won't make an error
+  winTime = millis();
   
   //code to create the text of treasures left
   left = createGraphics(videoW, videoH/6);
@@ -401,7 +403,7 @@ function win() {
   winNow = 1;
 
     //fade in over a second
-  let transparent = map((millis() - winTime), 0, 500, 0, 255, true);
+  let transparent = map((millis() - winTime), 0, 1000, 0, 255, true);
   tint(255, transparent);
   
   //draws the win screen (dark background with the white words of YOU WIN)
@@ -417,16 +419,23 @@ function win() {
 
 //function to do the timer
 function timerChange() {
+  //read that the timer is over
+  //for reset()
   timerOver = -1;
+
+  //do not run the timer ever if there is a win screen
+  if (winNow == 1) {
+    return;
+  }
   
-  //If there is hand motion, mark that the timer should now start
+  // If there are results in the landmarks then let's go through them
   if (bpDisplays.handResults.multiHandLandmarks?.length > 0) {
+    //set the start of the timer once if there is a hand motion detected
     if (startTime == -1) {
       startTime = millis();
     }
   }
-
-  //code to run the timer
+  
   if (startTime >= 0) {
     //this variable tracks the seconds since starting in whole numbers
     let startSeconds = floor((millis() - startTime) / 1000);
@@ -444,7 +453,6 @@ function timerChange() {
     timer.textAlign(CENTER, CENTER);
     timer.text("Time Remaining: " + timeRemaning, left.width/2, left.height/2);
 
-    //if the time is up, set the variable to say that
     if (remaining == 0) {
       timerOver = 0;
     }
@@ -458,7 +466,7 @@ function reset() {
   //or if 10 seconds have passed since a win
   let winElapsed = millis() - winTime;
   //or if the timer has finished
-  if (elapsed > 660000 || winElapsed > 10000 || timerOver == 0) {
+  if (elapsed > 660000 || (winNow == 1 && winElapsed > 10000) || timerOver == 0) {
     //if so, reset the treasures
     setTreasures();
     //reset the top layer
@@ -480,6 +488,7 @@ function reset() {
     winTime = millis();
 
     //reset the timer
+    timer.clear();
     timer.text("Time Remaining: 10:00", left.width/2, left.height/2);
     startTime = -1;
     timerOver = -1;
